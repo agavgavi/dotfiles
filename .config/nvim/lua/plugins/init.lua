@@ -151,9 +151,7 @@ local plugins = {
   },
   {
     "nvim-treesitter/nvim-treesitter",
-    opts = function()
-      return require "configs.treesitter"
-    end,
+    opts = require "configs.treesitter",
   },
   {
     "folke/which-key.nvim",

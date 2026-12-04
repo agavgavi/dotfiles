@@ -1,3 +1,4 @@
+-- A table, not a function: NvChad's :TSInstallAll only reads ensure_installed from a table spec.
 return {
   ensure_installed = {
     -- defaults
@@ -24,14 +25,5 @@ return {
     "bash",
     "markdown",
     "sql",
-  },
-  incremental_selection = {
-    enable = true,
-    keymaps = {
-      init_selection = "<A-k>",
-      node_incremental = "<A-k>",
-      scope_incremental = "<A-K>",
-      node_decremental = "<A-l>",
-    },
   },
 }

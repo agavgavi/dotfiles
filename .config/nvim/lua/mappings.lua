@@ -9,6 +9,11 @@ map('n', '<leader>rS', function() require("persistence").select() end, {desc = '
 -- tabs
 map("n","<leader>tb", "<cmd> tabnew <CR>", { desc = "buffer new tab"})
 
+-- treesitter: nvim 0.12's built-in an/in replace nvim-treesitter master's incremental_selection
+map("n", "<A-k>", "van", { remap = true, desc = "treesitter select node" })
+map("x", "<A-k>", "an", { remap = true, desc = "treesitter grow selection" })
+map("x", "<A-l>", "in", { remap = true, desc = "treesitter shrink selection" })
+
 nomap("n", "<leader>e")
 nomap("n", "<C-n>")
 nomap("n", "<leader>fa")
