@@ -1,4 +1,4 @@
-local path = "/home/andg/.pyenv/shims/python3"
+local path = vim.env.HOME .. "/.pyenv/shims/python3"
 require("dap-python").setup(path, { include_configs = false })
 
 local dap = require("dap")

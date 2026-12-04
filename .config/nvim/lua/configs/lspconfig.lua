@@ -52,9 +52,9 @@ local plain = { 'lua_ls', 'bashls', 'html', 'cssls' }
 
 --- ~/Dev first (keeps rootUri) plus the active env, whose odools.toml needs its own walk-up.
 local function odoo_ws_folders()
-  local folders = { { uri = vim.uri_from_fname('/home/andg/Dev'), name = '/home/andg/Dev' } }
+  local folders = { { uri = vim.uri_from_fname(vim.env.HOME .. '/Dev'), name = vim.env.HOME .. '/Dev' } }
   local setup = require('configs.odoo_setups').current()
-  if setup and setup.root and setup.root ~= '/home/andg/Dev' then
+  if setup and setup.root and setup.root ~= vim.env.HOME .. '/Dev' then
     table.insert(folders, { uri = vim.uri_from_fname(setup.root), name = setup.odools_profile })
   end
   return folders
@@ -66,11 +66,11 @@ local servers = {
   -- Everything protocol-shaped comes from the odoo-neovim plugin, leaving personal overrides here.
   odoo_ls = {
     -- --config-path pins ~/Dev/odools.toml, read with no current ws (bare ${workspaceFolder} dies).
-    cmd = { '/home/andg/odools-perf-build/odoo_ls_server', '--config-path', '/home/andg/Dev/odools.toml' },
-    -- cmd = { '/home/andg/Dev/archived/odoo-ls/server/target/release/odoo_ls_server', '--config-path', '/home/andg/Dev/odools.toml' }, -- combined build
-    -- cmd = { 'odoo_ls_server', '--config-path', '/home/andg/Dev/odools.toml' }, -- released build
+    cmd = { vim.env.HOME .. '/odools-perf-build/odoo_ls_server', '--config-path', vim.env.HOME .. '/Dev/odools.toml' },
+    -- cmd = { vim.env.HOME .. '/Dev/archived/odoo-ls/server/target/release/odoo_ls_server', '--config-path', vim.env.HOME .. '/Dev/odools.toml' }, -- combined build
+    -- cmd = { 'odoo_ls_server', '--config-path', vim.env.HOME .. '/Dev/odools.toml' }, -- released build
     -- LOAD-BEARING: buffers outside a workspace folder decay to Any on edit, one root = one client.
-    root_dir = '/home/andg/Dev',
+    root_dir = vim.env.HOME .. '/Dev',
     -- Override NvChad's on_init, which nils semanticTokensProvider, and mirror the sent folders.
     on_init = function(client)
       client.workspace_folders = odoo_ws_folders()
@@ -142,6 +142,12 @@ local servers = {
     },
   },
 }
+
+-- Machines without an odoo-ls build (personal) get pyright for python instead.
+if vim.fn.executable(servers.odoo_ls.cmd[1]) ~= 1 then
+  servers.odoo_ls = nil
+  table.insert(plain, 'pyright')
+end
 
 vim.lsp.enable(plain)
 for name, opts in pairs(servers) do

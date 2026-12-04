@@ -20,9 +20,9 @@ M.setups = {
   {
     key = "odoofin",
     match = "/Dev/src/odoofin%-env",
-    root = function() return "/home/andg/Dev/src/odoofin-env" end,
+    root = function() return vim.env.HOME .. "/Dev/src/odoofin-env" end,
     prompt_label = "OdooFin",
-    program = "/home/andg/Dev/src/odoofin-env/odoo/odoo-bin",
+    program = vim.env.HOME .. "/Dev/src/odoofin-env/odoo/odoo-bin",
     odoorc = function(root) return root .. "/.oenv.conf" end,
     odools_profile = oenv_name,
     tag = "IN ODOOFIN",
@@ -32,9 +32,9 @@ M.setups = {
   {
     key = "iap",
     match = "/Dev/src/iap",
-    root = function() return "/home/andg/Dev/src/iap" end,
+    root = function() return vim.env.HOME .. "/Dev/src/iap" end,
     prompt_label = "IAP",
-    program = "/home/andg/Dev/src/iap/odoo-18.0/odoo-bin",
+    program = vim.env.HOME .. "/Dev/src/iap/odoo-18.0/odoo-bin",
     odoorc = function(root) return root .. "/.oenv.conf" end,
     odools_profile = oenv_name,
     tag = "IN IAP",
@@ -61,8 +61,8 @@ M.setups = {
   -- Fallback: outside an env everything resolves to ~/Dev/src, mirroring the shell's `o_root`.
   {
     key = "odoo",
-    root = function() return "/home/andg/Dev/src" end,
-    program = "/home/andg/Dev/src/odoo/odoo-bin",
+    root = function() return vim.env.HOME .. "/Dev/src" end,
+    program = vim.env.HOME .. "/Dev/src/odoo/odoo-bin",
     odools_profile = oenv_name,
   },
 }

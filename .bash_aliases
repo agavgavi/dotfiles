@@ -17,8 +17,13 @@ alias findReq="find . -iname 'requirements*.txt' -exec pip install -r {} \;"
 alias update='sudo apt update; sudo apt upgrade;'
 alias vimdiff='vim -d'
 
+# WSL: open a path (default .) in Windows Explorer; a no-op where explorer.exe is absent.
+open() {
+  command -v explorer.exe >/dev/null && explorer.exe "${1:-.}"
+}
+
 # ast-grep: always use global config for custom languages (e.g. XML)
-export AST_GREP_CONFIG=/home/andg/.config/ast-grep/sgconfig.yml
+export AST_GREP_CONFIG=$HOME/.config/ast-grep/sgconfig.yml
 ast-grep() {
   local cfg="$AST_GREP_CONFIG"
   [[ -z "$cfg" || ! -f "$cfg" ]] && { command ast-grep "$@"; return; }
