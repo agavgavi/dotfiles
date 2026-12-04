@@ -43,6 +43,7 @@ ast-grep() {
   fi
 }
 
-if [ -f ~/.bash_aliases_odoo ]; then
+# zsh only: the odoo helpers use zsh syntax (glob qualifiers, ${(s:,:)...}) that bash cannot parse.
+if [ -n "$ZSH_VERSION" ] && [ -f ~/.bash_aliases_odoo ]; then
     . ~/.bash_aliases_odoo
 fi
