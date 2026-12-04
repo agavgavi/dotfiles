@@ -4,12 +4,14 @@
 alias odoo-bin='~/Dev/src/odoo/odoo-bin'
 alias psus='ssh 6914273@psus-tools.odoo.com'
 
+# Agent shells drop _-prefixed functions and unset bare_glob_qual, hence o_* and local setopts.
+
 # Interactive servers for the non-default envs, with binary/addons/ports from each .oenv.
-function odoo-iap()     { OROOT=~/Dev/src/iap         _orun dev "$@" }
-function odoo-odoofin() { OROOT=~/Dev/src/odoofin-env _orun dev "$@" }
+function odoo-iap()     { OROOT=~/Dev/src/iap         o_run dev "$@" }
+function odoo-odoofin() { OROOT=~/Dev/src/odoofin-env o_run dev "$@" }
 
 # DB-taking functions target oes_<name>, accepting the prefix too: `otest oes_foo` == `otest foo`.
-function _ostripdb() {
+function o_stripdb() {
   echo "${1#oes_}"
 }
 
@@ -18,7 +20,7 @@ function _ostripdb() {
 # Env = a dir with a .oenv, resolved $OROOT > nearest .oenv above $PWD > ~/Dev/src (see CLAUDE.md).
 
 # Resolve the active env root. Prints an absolute path, always succeeds.
-function _oroot() {
+function o_root() {
   if [[ -n "$OROOT" ]]; then
     print -r -- "${OROOT:A}"
     return
@@ -34,9 +36,9 @@ function _oroot() {
   print -r -- "${HOME}/Dev/src"
 }
 
-# _oenv_get <key> [default] -- read a key out of the active env's .oenv
-function _oenv_get() {
-  local root=$(_oroot) key="$1" def="${2:-}" line
+# o_env_get <key> [default] -- read a key out of the active env's .oenv
+function o_env_get() {
+  local root=$(o_root) key="$1" def="${2:-}" line
   if [[ -f "$root/.oenv" ]]; then
     line=$(grep -m1 "^${key}=" "$root/.oenv" 2>/dev/null)
     if [[ -n "$line" ]]; then
@@ -47,18 +49,18 @@ function _oenv_get() {
   print -r -- "$def"
 }
 
-function _oports() {
-  local http=$(_oenv_get http_port 8869)
-  print -r -- "--http-port=$http --gevent-port=$(_oenv_get gevent_port $((http + 3)))"
+function o_ports() {
+  local http=$(o_env_get http_port 8869)
+  print -r -- "--http-port=$http --gevent-port=$(o_env_get gevent_port $((http + 3)))"
 }
 
 # Rebuild the env's .oenv[-test].conf, where "test" drops dev_mode because it kills QWeb caching.
-function _oconf() {
-  local root=$(_oroot) mode="${1:-dev}"
-  local odoo_dir=$(_oenv_get odoo odoo)
-  local addons=$(_oenv_get addons "enterprise,${odoo_dir}/addons")
-  local http=$(_oenv_get http_port 8869)
-  local gevent=$(_oenv_get gevent_port $((http + 3)))
+function o_conf() {
+  local root=$(o_root) mode="${1:-dev}"
+  local odoo_dir=$(o_env_get odoo odoo)
+  local addons=$(o_env_get addons "enterprise,${odoo_dir}/addons")
+  local http=$(o_env_get http_port 8869)
+  local gevent=$(o_env_get gevent_port $((http + 3)))
 
   # relative addons entries -> absolute, preserving order
   local -a parts=(${(s:,:)addons}) abs=()
@@ -80,7 +82,7 @@ function _oconf() {
     sed -i -e '/^dev_mode *=/d' -e '/^dev *=/d' "$conf"
   fi
 
-  local extra=$(_oenv_get extra "")
+  local extra=$(o_env_get extra "")
   if [[ -n "$extra" ]]; then
     local -a lines=(${(s:;:)extra})
     local l
@@ -93,12 +95,12 @@ function _oconf() {
 }
 
 # Write the odoo language server config for the active env from its .oenv, printing the path.
-function _oools() {
-  local root=$(_oroot)
-  local name=$(_oenv_get name "${root:t}")
-  local odoo_dir=$(_oenv_get odoo odoo)
-  local addons=$(_oenv_get addons "enterprise,${odoo_dir}/addons")
-  local python=$(_oenv_get python "\${userHome}/.pyenv/versions/odoo/bin/python")
+function o_ools() {
+  local root=$(o_root)
+  local name=$(o_env_get name "${root:t}")
+  local odoo_dir=$(o_env_get odoo odoo)
+  local addons=$(o_env_get addons "enterprise,${odoo_dir}/addons")
+  local python=$(o_env_get python "\${userHome}/.pyenv/versions/odoo/bin/python")
 
   # <odoo>/addons comes with odoo_path, so listing it again would duplicate the root.
   local -a paths=() parts=(${(s:,:)addons})
@@ -128,30 +130,31 @@ EOF
 
 # Regenerate the odools.toml of the active env, or of every known env with --all.
 function oools() {
+  setopt local_options bare_glob_qual
   if [[ "${1:-}" == "--all" ]]; then
     local f
     for f in ${HOME}/Dev/src/.oenv ${HOME}/Dev/src/*/.oenv(N) ${HOME}/Dev/wt/*/.oenv(N); do
-      print -r -- "${GREEN}$(OROOT="${f:h}" _oools)${NC}"
+      print -r -- "${GREEN}$(OROOT="${f:h}" o_ools)${NC}"
     done
     return
   fi
-  _obanner
-  print -r -- "${GREEN}$(_oools)${NC}"
+  o_banner
+  print -r -- "${GREEN}$(o_ools)${NC}"
 }
 
 # One-line env banner, yellow off the default env, so an implicitly-picked env is never silent.
-function _obanner() {
-  local root=$(_oroot)
-  local name=$(_oenv_get name "${root:t}")
-  local odoo_dir=$(_oenv_get odoo odoo)
+function o_banner() {
+  local root=$(o_root)
+  local name=$(o_env_get name "${root:t}")
+  local odoo_dir=$(o_env_get odoo odoo)
   local bar_color=$YELLOW
   [[ "$root" == "${HOME}/Dev/src" ]] && bar_color=$GREEN
 
   local out="${bar_color}▏${NC}${BOLD}${CYAN}${name}${NC}"
-  out+=" ${BLUE}:$(_oenv_get http_port 8869)${NC}"
+  out+=" ${BLUE}:$(o_env_get http_port 8869)${NC}"
 
   # Report the odoo checkout plus each addons entry's top dir, so every env describes itself.
-  local addons=$(_oenv_get addons "enterprise,${odoo_dir}/addons")
+  local addons=$(o_env_get addons "enterprise,${odoo_dir}/addons")
   local -a repos=("$odoo_dir" ${${(s:,:)addons}%%/*})
   local d sha branch up pushdef
   for d in ${(u)repos}; do
@@ -173,14 +176,14 @@ function _obanner() {
   print -r -- "$out"
 }
 
-# Run odoo-bin inside the active env: _orun [test] -- <odoo-bin args...>, all args passed through.
-function _orun() {
+# Run odoo-bin inside the active env: o_run [test] -- <odoo-bin args...>, all args passed through.
+function o_run() {
   local mode=dev
   if [[ "$1" == test ]]; then mode=test; shift; fi
   [[ "$1" == "--" ]] && shift
 
-  local root=$(_oroot)
-  local odoo_dir=$(_oenv_get odoo odoo)
+  local root=$(o_root)
+  local odoo_dir=$(o_env_get odoo odoo)
   local bin="$root/$odoo_dir/odoo-bin"
 
   if [[ ! -x "$bin" ]]; then
@@ -189,19 +192,20 @@ function _orun() {
     return 1
   fi
 
-  _obanner
-  local conf=$(_oconf "$mode")
+  o_banner
+  local conf=$(o_conf "$mode")
   "$bin" -c "$conf" "$@"
 }
 
 # Show or set the env: bare lists them, <path|slug> exports OROOT, `-` restores implicit resolution.
 function oenv() {
+  setopt local_options bare_glob_qual
   local target="${1:-}"
 
   if [[ "$target" == "-" ]]; then
     unset OROOT
     print -r -- "${GREEN}OROOT unset${NC} (implicit resolution)"
-    _obanner
+    o_banner
     return
   fi
 
@@ -213,11 +217,11 @@ function oenv() {
       return 1
     fi
     export OROOT="${root:A}"
-    _obanner
+    o_banner
     return
   fi
 
-  _obanner
+  o_banner
   print -r -- "${BOLD}known envs${NC}"
   local f r n
   for f in ${HOME}/Dev/src/.oenv ${HOME}/Dev/src/*/.oenv(N) ${HOME}/Dev/wt/*/.oenv(N); do
@@ -229,7 +233,8 @@ function oenv() {
 }
 
 # Lowest free http port, skipping .oenv-claimed ones and the long-lived 8069, 6969 and 8049 pairs.
-function _oport_free() {
+function o_port_free() {
+  setopt local_options bare_glob_qual
   local -a taken=(8069 8572 6969 8073 8049 8549 8869 8872)
   local f p
   for f in ${HOME}/Dev/src/.oenv ${HOME}/Dev/src/*/.oenv(N) ${HOME}/Dev/wt/*/.oenv(N); do
@@ -246,7 +251,7 @@ function _oport_free() {
 }
 
 # Track the PR's head branch so a push updates the PR instead of inventing a pr-<N> branch on dev.
-function _owt_wire_push() {
+function o_wt_wire_push() {
   local wt="$1" head="$2" owner="$3"
   local shared="$HOME/Dev/src/enterprise"
 
@@ -265,6 +270,20 @@ function _owt_wire_push() {
 
   git -C "$wt" config --worktree push.default nothing
   print -r -- "${YELLOW}push disabled${NC} ${BLUE}(not your branch -- a push would create a stray dev branch)${NC}"
+}
+
+# Pin the global hooks dir per worktree: the odoo JS tooling writes core.hooksPath to the shared repo
+# config, which shadows the global chaining hook and silently skips the house gate. Worktree scope
+# outranks local and enable.sh never writes it, so this survives a reload.sh fired from a commit.
+function o_wt_wire_hooks() {
+  local wt="$1" hooks
+  hooks=$(git config --global --get core.hooksPath) || return 0
+  hooks="${hooks/#\~/$HOME}"
+  [[ -d "$hooks" ]] || return 0
+
+  git -C "$wt" config extensions.worktreeConfig true
+  git -C "$wt" config --worktree core.hooksPath "$hooks" \
+    || print -r -- "${YELLOW}note: could not pin core.hooksPath for $wt${NC}" >&2
 }
 
 # owt <slug> <ref|pr/N> [<odoo-ref>]: isolated env, odoo pinned to match since skew breaks loading.
@@ -304,8 +323,15 @@ function owt() {
     git -C "$HOME/Dev/src/enterprise" fetch -q origin || true
   fi
 
+  # A bare version branch is only a local mirror, use the fetched remote so the worktree is never stale.
+  local ent_rev="$ent_ref"
+  if [[ "$ent_ref" =~ '^(master|saas-[0-9]+\.[0-9]+|[0-9]+\.[0-9]+)$' ]] \
+     && git -C "$HOME/Dev/src/enterprise" show-ref -q --verify "refs/remotes/origin/$ent_ref"; then
+    ent_rev="origin/$ent_ref"
+  fi
+
   local ent_sha
-  ent_sha=$(git -C "$HOME/Dev/src/enterprise" rev-parse --verify "$ent_ref^{commit}" 2>/dev/null) || {
+  ent_sha=$(git -C "$HOME/Dev/src/enterprise" rev-parse --verify "$ent_rev^{commit}" 2>/dev/null) || {
     print -r -- "${RED}enterprise: cannot resolve ${YELLOW}$ent_ref${NC}" >&2
     return 1
   }
@@ -369,12 +395,14 @@ except Exception:
     || git -C "$HOME/Dev/src/odoo" fetch -q origin "$base_branch"
 
   mkdir -p "$root"
-  git -C "$HOME/Dev/src/enterprise" worktree add -q "$root/enterprise" "$ent_ref" || return 1
+  git -C "$HOME/Dev/src/enterprise" worktree add -q "$root/enterprise" "$ent_rev" || return 1
   git -C "$HOME/Dev/src/odoo" worktree add -q --detach "$root/odoo" "$odoo_ref" || return 1
 
-  [[ "$ref" == pr/* ]] && _owt_wire_push "$root/enterprise" "$bundle" "$pr_owner"
+  [[ "$ref" == pr/* ]] && o_wt_wire_push "$root/enterprise" "$bundle" "$pr_owner"
+  o_wt_wire_hooks "$root/enterprise"
+  o_wt_wire_hooks "$root/odoo"
 
-  local port=$(_oport_free)
+  local port=$(o_port_free)
   cat > "$root/.oenv" <<EOF
 name=$slug
 odoo=odoo
@@ -384,17 +412,18 @@ gevent_port=$((port + 3))
 EOF
 
   # Seed the confs and the LS profile so the env is usable from nvim before any shell run.
-  OROOT="$root" _oconf dev >/dev/null
-  OROOT="$root" _oconf test >/dev/null
-  OROOT="$root" _oools >/dev/null
+  OROOT="$root" o_conf dev >/dev/null
+  OROOT="$root" o_conf test >/dev/null
+  OROOT="$root" o_ools >/dev/null
 
   print -r -- "${GREEN}env ${CYAN}${BOLD}$slug${NC}${GREEN} ready${NC}"
-  OROOT="$root" _obanner
+  OROOT="$root" o_banner
   print -r -- "  ${BOLD}cd $root${NC}   ${BLUE}# then otest/onew/oub just work${NC}"
 }
 
 # Tear down an env created by owt: owtrm <slug> [y], where y also drops oes_<slug> unprompted.
 function owtrm() {
+  setopt local_options bare_glob_qual
   local slug="${1:?usage: owtrm <slug> [y]}" auto="${2:-}"
   local root="$HOME/Dev/wt/$slug"
 
@@ -406,10 +435,24 @@ function owtrm() {
   ent_branch=$(git -C "$root/enterprise" rev-parse --abbrev-ref HEAD 2>/dev/null)
   ent_sha=$(git -C "$root/enterprise" rev-parse --short=11 HEAD 2>/dev/null)
 
+  # Each worktree holds an inotify instance via its fsmonitor daemon; stop them or they leak.
+  for repo in odoo enterprise; do
+    git -C "$root/$repo" fsmonitor--daemon stop >/dev/null 2>&1
+  done
+
   git -C "$HOME/Dev/src/enterprise" worktree remove --force "$root/enterprise" 2>/dev/null
   git -C "$HOME/Dev/src/odoo" worktree remove --force "$root/odoo" 2>/dev/null
   rm -rf "$root"
   print -r -- "${GREEN}removed env $slug${NC}"
+
+  # persistence.nvim names a session after its cwd with / turned into %, plus %%<branch> variants.
+  local sess_dir="${XDG_STATE_HOME:-$HOME/.local/state}/nvim/sessions"
+  local key="${${root//:/%}//\//%}"
+  local -a stale=( "$sess_dir/$key.vim"(N) "$sess_dir/$key%"*".vim"(N) )
+  if (( $#stale )); then
+    rm -f -- "${stale[@]}"
+    print -r -- "${GREEN}removed ${#stale} nvim session(s)${NC} ${BLUE}(${(j:, :)${stale[@]:t}})${NC}"
+  fi
 
   # Only ever pr-<N>: a named branch checked out in a worktree is real work.
   if [[ "$ent_branch" =~ '^pr-[0-9]+$' ]]; then
@@ -452,7 +495,7 @@ function orunbot() {
 
 # Function to drop a database and delete it's filestore folder
 function ocleanup() {
-  DB_NAME=$(_ostripdb "${1:-""}")
+  DB_NAME=$(o_stripdb "${1:-""}")
   PERFORM_CLEAN=${2:-""}
   if [[ "$DB_NAME" == "" ]] ; then
       echo "ERROR MUST SPECIFY DB NAME"
@@ -486,9 +529,14 @@ function ocleanup() {
   echo "Database $DB_NAME cleaned up."
 }
 
+# Succeeds when the env's odoo knows --with-test-data (master), older branches lack the flag.
+function o_has_test_data_flag() {
+  grep -q -- '--with-test-data' "$(o_root)/$(o_env_get odoo odoo)/odoo/tools/config.py" 2>/dev/null
+}
+
 # Create a new DB, passing extra args to odoo-bin. Check the target version out everywhere first.
 function onew() {
-  local DB_NAME=$(_ostripdb "${1:-""}")
+  local DB_NAME=$(o_stripdb "${1:-""}")
 
   if [[ "$DB_NAME" == "" ]] ; then
       echo "usage: onew DB_NAME [odoo-bin args...]"
@@ -500,13 +548,13 @@ function onew() {
   ocleanup "$DB_NAME"
 
   # No http server unless a passed-through --test-enable forces one, so the ports cost nothing.
-  _orun test -d oes_$DB_NAME ${=$(_oports)} "$@" --stop-after-init;
+  o_run test -d oes_$DB_NAME ${=$(o_ports)} "$@" --stop-after-init;
   cd $cwd
 }
 
 # otest DB [TAGS] [args...] where TAGS = :TestClass.test_func,/test_module, omit for every test.
 function otest() {
-  local DB_NAME=$(_ostripdb "${1:-""}")
+  local DB_NAME=$(o_stripdb "${1:-""}")
 
   if [[ "$DB_NAME" == "" ]] ; then
     echo "usage: otest DB_NAME [TEST_TAGS] [odoo-bin args...]"
@@ -520,19 +568,56 @@ function otest() {
   fi
   local cwd=$(pwd)
   # Before "$@", so an explicit --http-port on the command line still wins.
-  local -a PORTS=(${=$(_oports)})
+  local -a ARGS=(${=$(o_ports)})
+  # Master needs test data at db creation for the shared test companies/users, older odoo lacks the flag.
+  o_has_test_data_flag && ARGS+=(--with-test-data)
 
-  if [[ -n "$TAGS" ]]; then
-    _orun test -d oes_$DB_NAME --test-tags "$TAGS" "${PORTS[@]}" "$@" --stop-after-init;
+  local -a RUN=(o_run test -d oes_$DB_NAME)
+  [[ -n "$TAGS" ]] && RUN+=(--test-tags "$TAGS") || RUN+=(--test-enable)
+  RUN+=("${ARGS[@]}" "$@" --stop-after-init)
+
+  # The full log is always kept, raw output only for OTEST_RAW=1 or a redirect to a regular file.
+  setopt local_options bare_glob_qual local_traps no_notify no_monitor
+  local logdir=~/.cache/otest filter=~/Dev/scratch/ai-workflow/bin/otest-filter.py rc frc pid
+  mkdir -p "$logdir"
+  local log="$logdir/${DB_NAME}-$(date +%Y%m%d-%H%M%S).log"
+  # Claude Code's Bash writes stdout to a tasks/*.output file, which is no user redirect.
+  local out=$(readlink /proc/$$/fd/1)
+  if [[ "$OTEST_RAW" == 1 || ( -f /dev/stdout && "$out" != */tasks/*.output ) ]]; then
+    # tee hides the terminal from odoo, so its log colours are forced back on when stdout is one.
+    local colors=""
+    [[ -t 1 ]] && colors=1
+    ODOO_PY_COLORS=$colors "${RUN[@]}" 2>&1 | tee "$log"
+    rc=${pipestatus[1]}
+    python3 "$filter" --verdict-only "$log"
+    frc=$?
+  elif [[ -t 1 ]]; then
+    print -r -- "otest: running, log: $log"
+    "${RUN[@]}" > "$log" 2>&1 &
+    pid=$!
+    # Background jobs ignore SIGINT here, so Ctrl-C is forwarded to odoo by hand.
+    trap 'pkill -INT -P $pid; kill -INT $pid 2>/dev/null' INT
+    python3 "$filter" --follow $pid "$log"
+    frc=$?
+    wait $pid
+    rc=$?
   else
-    _orun test -d oes_$DB_NAME --test-enable "${PORTS[@]}" "$@" --stop-after-init;
+    print -r -- "otest: running, log: $log"
+    "${RUN[@]}" > "$log" 2>&1
+    rc=$?
+    python3 "$filter" "$log"
+    frc=$?
   fi
+  local -a logs=("$logdir"/*.log(N.om))
+  (( ${#logs} > 50 )) && rm -f -- "${logs[@]:50}"
   cd $cwd
+  (( rc )) && return $rc
+  return $frc
 }
 
 # oub DB [MODULES] [args...]: upgrade comma-separated modules and exit, -u base by default.
 function oub() {
-  local DB_NAME=$(_ostripdb "${1:-""}")
+  local DB_NAME=$(o_stripdb "${1:-""}")
   if [[ "$DB_NAME" == "" ]] ; then
     echo "usage: oub DB_NAME [MODULES] [odoo-bin args...]"
     return 1
@@ -546,7 +631,7 @@ function oub() {
   local cwd=$(pwd)
 
   # As in onew: only binds if a passed-through --test-enable asks for it.
-  _orun test -d oes_$DB_NAME -u "$MODULES" ${=$(_oports)} "$@" --stop-after-init;
+  o_run test -d oes_$DB_NAME -u "$MODULES" ${=$(o_ports)} "$@" --stop-after-init;
   cd $cwd
 }
 
@@ -556,7 +641,7 @@ function oupdate() {
     set -o shwordsplit
     local ODOO_PATH=~/Dev/src
     local cwd=$(pwd)
-    local ODOO_FOLDERS="enterprise odoo internal upgrade upgrade-util"
+    local ODOO_FOLDERS="enterprise odoo internal upgrade upgrade-util odoo-skills"
 
     local tmpdir
     tmpdir=$(mktemp -d)
@@ -647,8 +732,8 @@ function oswitch() {
   fi
 
   # Worktree envs are pinned on purpose: refuse, rather than switching the main checkouts from one.
-  if [[ "$(_oroot)" != "$ODOO_PATH" ]]; then
-    echo -e "${RED}refusing to oswitch: active env is ${YELLOW}$(_oroot)${NC}" >&2
+  if [[ "$(o_root)" != "$ODOO_PATH" ]]; then
+    echo -e "${RED}refusing to oswitch: active env is ${YELLOW}$(o_root)${NC}" >&2
     echo -e "${RED}use ${YELLOW}owt${NC}${RED} for a new pinned env, or ${YELLOW}cd ~/Dev/src${NC}" >&2
     return 1
   fi
@@ -719,7 +804,7 @@ oinstall-pydevd() {
 
 # omcp DB: point Claude Code's `odoo` MCP at oes_DB with a fresh key, then reconnect with /mcp.
 function omcp() {
-  "$HOME/.claude/hooks/odoo-mcp-sync.sh" "oes_$(_ostripdb "${1:?usage: omcp DB_NAME}")"
+  "$HOME/.claude/hooks/odoo-mcp-sync.sh" "oes_$(o_stripdb "${1:?usage: omcp DB_NAME}")"
 }
 
 # olsup [BRANCH]: install odoo_ls_server (default alpha-1.5.0) + the typeshed commit it pins.
@@ -809,7 +894,7 @@ if [[ -n "$ZSH_VERSION" ]] && [[ -o interactive ]]; then
       '1:new base:_odoo_branches' \
       '2:old base:_odoo_branches'
   }
-  # Existing oes_* databases, offered without the prefix, which _ostripdb accepts either way.
+  # Existing oes_* databases, offered without the prefix, which o_stripdb accepts either way.
   _odoo_databases() {
     local -a dbs
     dbs=(${(f)"$(psql -t -A -d postgres -c \
@@ -881,3 +966,81 @@ if [[ -n "$ZSH_VERSION" ]] && [[ -o interactive ]]; then
   compdef _oub oub
   compdef _omcp omcp
 fi
+
+# Task intake and archive - ~/Dev/scratch/ai-workflow/TOIL_DESIGN.md
+AI_WORKFLOW_BIN=~/Dev/scratch/ai-workflow/bin
+
+otask() {
+    if [[ -z "$1" ]]; then
+        echo "usage: otask <task_id> [Slug] [--refresh] [--dry-run] [--all-messages]" >&2
+        return 2
+    fi
+    local id=$1; shift
+    local slug=""
+    if [[ -n "$1" && "$1" != -* ]]; then
+        slug="--slug $1"
+        shift
+    fi
+    local sid=$ODOO_SESSION_ID
+    # Agent shells never get the browser cookie, so fetching stays andg's
+    if [[ -z "$sid" && "$CLAUDECODE" != "1" ]]; then
+        sid=$(_otask_firefox_sid)
+    fi
+    ODOO_SESSION_ID=$sid python3 "$AI_WORKFLOW_BIN/taskfetch.py" "$id" ${=slug} "$@"
+}
+
+otasklist() {
+    local sid=$ODOO_SESSION_ID
+    if [[ -z "$sid" && "$CLAUDECODE" != "1" ]]; then
+        sid=$(_otask_firefox_sid)
+    fi
+    ODOO_SESSION_ID=$sid python3 "$AI_WORKFLOW_BIN/tasklist.py" "$@"
+}
+
+# Firefox locks its cookie jar while running, so read a copy
+_otask_firefox_sid() {
+    setopt local_options null_glob
+    local db tmp sid
+    tmp=$(mktemp --suffix=.sqlite) || return
+    for db in ~/.mozilla/firefox/*/cookies.sqlite; do
+        cp "$db" "$tmp" 2>/dev/null || continue
+        sid=$(sqlite3 "$tmp" "SELECT value FROM moz_cookies WHERE host LIKE '%www.odoo.com' AND name='session_id' ORDER BY lastAccessed DESC LIMIT 1" 2>/dev/null)
+        [[ -n "$sid" ]] && break
+    done
+    rm -f "$tmp"
+    print -r -- "$sid"
+}
+
+otaskdone() {
+    if [[ -z "$1" ]]; then
+        echo "usage: otaskdone <slug-or-task-id> [--dry-run]" >&2
+        return 2
+    fi
+    python3 "$AI_WORKFLOW_BIN/taskarchive.py" "$@"
+}
+
+# No argument takes every export in the task folder, else the newest in ~/Downloads where the browser puts it
+odiagram() {
+    setopt local_options null_glob
+    local -a scenes
+    while [[ -n "$1" && "$1" != -* ]]; do
+        scenes+=("$1")
+        shift
+    done
+    if (( ${#scenes} == 0 )); then
+        scenes=(*.excalidraw.png(Nom))
+        # ~/Downloads accumulates exports from every task, so only the newest one is ever implied
+        (( ${#scenes} )) || scenes=(~/Downloads/*.excalidraw.png(Nom[1]))
+        if (( ${#scenes} == 0 )); then
+            echo "no *.excalidraw.png here or in ~/Downloads - export with 'Embed scene' ticked" >&2
+            return 2
+        fi
+        echo "using ${#scenes} scene(s): ${scenes:t}" >&2
+    fi
+    local scene rc=0
+    for scene in $scenes; do
+        (( ${#scenes} > 1 )) && echo "== ${scene:t}" >&2
+        python3 "$AI_WORKFLOW_BIN/outline.py" "$scene" "$@" || rc=$?
+    done
+    return $rc
+}

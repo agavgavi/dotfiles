@@ -77,9 +77,7 @@ export PYTHONPATH=~/Dev/odoo/src/odoo:~/Dev/odoo/src/enterprise
 # complete -o default -F _clean-database clean-dat
 
 
-alias cat=bat
 export BAT_THEME="Catppuccin Mocha"
-alias more=bat
 alias vim=nvim
 # ngrok's TUI falls back to a "solaris" message for tmux-256color, so feed it xterm-256color.
 alias ngrok='TERM=xterm-256color ngrok'
@@ -89,10 +87,15 @@ if [[ "$CLAUDECODE" != "1" ]]; then
     eval "$(zoxide init --cmd cd zsh)"
 fi
 
-alias ls='eza --icons'
-alias ll='eza -l --icons'
-alias la='eza -a --icons'
-alias l='eza --icons'
+# eza/bat take GNU flags like -t as option values, so agent shells keep the real coreutils.
+if [[ "$CLAUDECODE" != "1" ]]; then
+    alias ls='eza --icons'
+    alias ll='eza -l --icons'
+    alias la='eza -a --icons'
+    alias l='eza --icons'
+    alias cat=bat
+    alias more=bat
+fi
 
 # BASH ALIASES FILE:
 if [ -f ~/.bash_aliases ]; then
@@ -122,3 +125,6 @@ if command -v tmux &> /dev/null && [ -n "$PS1" ] && [[ ! "$TERM" =~ screen ]] &&
 
   exec tmux new -As0
 fi
+
+# Added by the Hunk installer (https://hunk.dev)
+export PATH='/home/andg/.hunk/bin':"$PATH"
