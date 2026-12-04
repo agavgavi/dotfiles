@@ -120,7 +120,10 @@ case ":$PATH:" in
   *) export PATH="$PNPM_HOME:$PATH" ;;
 esac
 # pnpm end
-#
+
+# WSLg: route OpenGL to the GPU (d3d12) instead of software rendering; set before tmux so it inherits it.
+[[ -n "$WSL_DISTRO_NAME" ]] && export GALLIUM_DRIVER=d3d12
+
 if command -v tmux &> /dev/null && [ -n "$PS1" ] && [[ ! "$TERM" =~ screen ]] && [[ ! "$TERM" =~ tmux ]] && [ -z "$TMUX" ] && [[ "$TERM_PROGRAM" != "vscode" ]]; then
 
   exec tmux new -As0
