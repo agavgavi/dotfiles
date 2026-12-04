@@ -4,7 +4,8 @@ require('noice').setup({
       ["vim.lsp.util.convert_input_to_markdown_lines"] = true,
       ["vim.lsp.util.stylize_markdown"] = true,
     },
-    -- hover = { enabled = false},
+    -- noice replaces vim.lsp.buf.hover with a per-client one, so lemminx notifies on every hover.
+    hover = { enabled = false },
     -- signature = { enabled = false}
   },
   presets = {

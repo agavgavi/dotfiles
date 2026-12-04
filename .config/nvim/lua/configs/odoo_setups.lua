@@ -58,7 +58,7 @@ M.setups = {
     tag_hl = "%#St_lspWarning#",
     tag_icon = "\u{f057}",
   },
-  -- Fallback: outside an env everything resolves to ~/Dev/src, mirroring the shell's `_oroot`.
+  -- Fallback: outside an env everything resolves to ~/Dev/src, mirroring the shell's `o_root`.
   {
     key = "odoo",
     root = function() return "/home/andg/Dev/src" end,

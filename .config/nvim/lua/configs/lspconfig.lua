@@ -66,7 +66,8 @@ local servers = {
   -- Everything protocol-shaped comes from the odoo-neovim plugin, leaving personal overrides here.
   odoo_ls = {
     -- --config-path pins ~/Dev/odools.toml, read with no current ws (bare ${workspaceFolder} dies).
-    cmd = { '/home/andg/Dev/archived/odoo-ls/server/target/release/odoo_ls_server', '--config-path', '/home/andg/Dev/odools.toml' },
+    cmd = { '/home/andg/odools-perf-build/odoo_ls_server', '--config-path', '/home/andg/Dev/odools.toml' },
+    -- cmd = { '/home/andg/Dev/archived/odoo-ls/server/target/release/odoo_ls_server', '--config-path', '/home/andg/Dev/odools.toml' }, -- combined build
     -- cmd = { 'odoo_ls_server', '--config-path', '/home/andg/Dev/odools.toml' }, -- released build
     -- LOAD-BEARING: buffers outside a workspace folder decay to Any on edit, one root = one client.
     root_dir = '/home/andg/Dev',

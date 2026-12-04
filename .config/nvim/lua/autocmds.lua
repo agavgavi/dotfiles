@@ -9,14 +9,6 @@ vim.api.nvim_create_autocmd({ "BufWritePre" }, {
 })
 
 
-vim.api.nvim_create_autocmd({"FileType"}, {
-  pattern = {"python", "xml", "javascript"},
-  callback = function()
-    vim.bo.indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
-  end,
-})
-
-
 -- Automatically add new python files to models or controllers folder __init__.py
 vim.api.nvim_create_autocmd({ "BufReadPost", "BufWinEnter" }, {
   pattern = "*.py",

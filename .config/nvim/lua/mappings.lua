@@ -50,7 +50,10 @@ map("n", "<leader>fz", Snacks.picker.lines, { desc = "picker find in current buf
 map("n", "<leader>ma", Snacks.picker.marks, { desc = "picker find marks" })
 
 map("n", "<leader>gt", function() Snacks.picker.git_status({layout = {preset = 'default'}, cwd=vim.fn.expand('%:p:h')}) end, { desc = "picker git status" })
-map("n", "<leader>gl", function() Snacks.picker.git_log({layout = {preset = 'default'}, cwd=vim.fn.expand('%:p:h')}) end, { desc = "picker git commits" })
+local function git_show_shortstat(ctx)
+  Snacks.picker.preview.cmd({ "git", "--no-pager", "show", "--shortstat", "--patch", ctx.item.commit }, ctx, { ft = "git" })
+end
+map("n", "<leader>gl", function() Snacks.picker.git_log({layout = {preset = 'default'}, cwd=vim.fn.expand('%:p:h'), preview = git_show_shortstat}) end, { desc = "picker git commits" })
 
 -- gitsigns
 map("n", "<leader>rh", "<cmd> Gitsigns reset_hunk <CR>", { desc = "git reset hunk"})

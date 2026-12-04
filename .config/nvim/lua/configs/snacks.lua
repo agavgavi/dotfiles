@@ -30,5 +30,9 @@ return {
         },
       },
     },
+    sources = {
+      -- odoo-ls tags xml ids as File and templates as Constant, which the default kind filter hides
+      lsp_workspace_symbols = { filter = { default = true } },
+    },
   },
 }

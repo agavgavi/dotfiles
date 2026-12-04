@@ -1,7 +1,8 @@
 local plugins = {
   {
     -- Eager: configs.lspconfig enables 'odoo_ls' at startup, so ft-lazy would race first attach.
-    dir = "~/Dev/odoo-neovim",
+    "odoo/odoo-neovim",
+    -- dir = "~/Dev/odoo-neovim", -- local checkout, for plugin development
     lazy = false,
   },
   {
@@ -166,6 +167,10 @@ local plugins = {
     lazy = false,
     opts = function()
       return require "configs.snacks"
+    end,
+    config = function(_, opts)
+      require("snacks").setup(opts)
+      require "configs.snacks_lsp_cancel"
     end,
   },
   { import = "nvchad.blink.lazyspec" },

@@ -3,7 +3,7 @@ local M = {}
 M.ui = {
   statusline = {
     theme = "vscode_colored",
-    order = { "mode", "file", "git", "%=", "abc", "lsp_msg", "%=", "odoo", "diagnostics", "lsp", "cursor", "cwd" },
+    order = { "mode", "file", "git", "%=", "abc", "lsp_msg", "%=",  "diagnostics", "lsp", "cursor", "cwd" },
     modules = {
       odoo = function()
         local ok, odools = pcall(require, "odoo_ls")
