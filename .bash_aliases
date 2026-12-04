@@ -17,9 +17,9 @@ alias findReq="find . -iname 'requirements*.txt' -exec pip install -r {} \;"
 alias update='sudo apt update; sudo apt upgrade;'
 alias vimdiff='vim -d'
 
-# WSL: open a path (default .) in Windows Explorer; a no-op where explorer.exe is absent.
+# WSL: open a path (default .) in Windows Explorer, else fall back to the system open (xdg-open).
 open() {
-  command -v explorer.exe >/dev/null && explorer.exe "${1:-.}"
+  if command -v explorer.exe >/dev/null; then explorer.exe "${1:-.}"; else command open "$@"; fi
 }
 
 # ast-grep: always use global config for custom languages (e.g. XML)
