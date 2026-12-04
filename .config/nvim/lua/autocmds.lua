@@ -45,3 +45,17 @@ vim.api.nvim_create_autocmd ("TermOpen",  {
       end
 })
 
+-- Lockfile drift: check against origin on startup, and remind to commit after a sync/update.
+vim.api.nvim_create_autocmd("VimEnter", {
+  callback = function()
+    if #vim.api.nvim_list_uis() > 0 then
+      vim.defer_fn(function() require("utils").lockfile_check(true) end, 2000)
+    end
+  end,
+})
+vim.api.nvim_create_autocmd("User", {
+  pattern = { "LazySync", "LazyUpdate" },
+  callback = function()
+    vim.defer_fn(function() require("utils").lockfile_check(false) end, 500)
+  end,
+})

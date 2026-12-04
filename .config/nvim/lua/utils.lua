@@ -73,4 +73,48 @@ function M.generate_dnd_string()
   vim.api.nvim_buf_set_lines(0, row, row, true, { res, "" })
 end
 
+--- Warn (never touch git) when lazy-lock.json is uncommitted, unpushed, or older than upstream.
+--- `fetch` refreshes origin first; offline or a locked ssh key just compares the last-fetched refs.
+function M.lockfile_check(fetch)
+  local dir = vim.uv.fs_realpath(vim.fn.stdpath "config")
+  if not dir then
+    return
+  end
+  -- BatchMode: a key needing a passphrase fails fast instead of hanging on a hidden prompt.
+  local env = { GIT_TERMINAL_PROMPT = "0", GIT_SSH_COMMAND = "ssh -o BatchMode=yes -o ConnectTimeout=5" }
+  local function git(args, cb)
+    vim.system(vim.list_extend({ "git", "-C", dir }, args), { text = true, env = env, timeout = 15000 }, function(r)
+      vim.schedule(function() cb(r) end)
+    end)
+  end
+  local function warn(msg)
+    vim.notify("dotfiles: " .. msg, vim.log.levels.WARN, { title = "lazy-lock.json" })
+  end
+  local function count(r)
+    return r.code == 0 and (tonumber(r.stdout) or 0) or 0
+  end
+  local function compare()
+    git({ "status", "--porcelain", "--", "lazy-lock.json" }, function(r)
+      if r.code == 0 and r.stdout ~= "" then
+        warn "lockfile has uncommitted changes: commit + push it"
+      end
+    end)
+    git({ "rev-list", "--count", "@{u}..HEAD", "--", "lazy-lock.json" }, function(r)
+      if count(r) > 0 then
+        warn "lockfile commit not pushed yet"
+      end
+    end)
+    git({ "rev-list", "--count", "HEAD..@{u}", "--", "lazy-lock.json" }, function(r)
+      if count(r) > 0 then
+        warn "newer lockfile upstream: git pull, then :Lazy restore"
+      end
+    end)
+  end
+  if fetch then
+    git({ "fetch", "-q", "origin" }, compare)
+  else
+    compare()
+  end
+end
+
 return M
